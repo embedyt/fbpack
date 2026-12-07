@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserSave": {
+      "title": "UserSave",
+      "description": "Cloud-synced Flipbar player save data owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Athlete display name shown in profile.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "currentLevel": {
+          "type": "integer",
+          "description": "Current campaign level reached."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Current coin balance."
+        },
+        "doubleCoinCharges": {
+          "type": "integer",
+          "description": "Remaining 2x coin level charges."
+        },
+        "careerFlips": {
+          "type": "integer",
+          "description": "Total flips performed across runs."
+        },
+        "careerBars": {
+          "type": "integer",
+          "description": "Total high bar transfers performed."
+        },
+        "casesOpened": {
+          "type": "integer",
+          "description": "Total loot cases opened."
+        },
+        "questsCompleted": {
+          "type": "integer",
+          "description": "Total quests claimed."
+        },
+        "unlockedSkins": {
+          "type": "array",
+          "description": "List of unlocked outfit IDs."
+        },
+        "unlockedPasses": {
+          "type": "array",
+          "description": "List of unlocked cosmetic trail FX IDs."
+        },
+        "equippedPasses": {
+          "type": "array",
+          "description": "List of currently equipped cosmetic trail FX IDs."
+        },
+        "style": {
+          "type": "object",
+          "description": "Athlete visual customization state."
+        },
+        "quests": {
+          "type": "array",
+          "description": "Active quests array (up to 6)."
+        },
+        "bestScores": {
+          "type": "object",
+          "description": "Map of stageNumber to best score."
+        },
+        "bestStars": {
+          "type": "object",
+          "description": "Map of stageNumber to best star count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "currentLevel",
+        "coins",
+        "doubleCoinCharges",
+        "careerFlips",
+        "careerBars",
+        "casesOpened",
+        "questsCompleted",
+        "unlockedSkins",
+        "unlockedPasses",
+        "equippedPasses",
+        "style",
+        "quests",
+        "bestScores",
+        "bestStars",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Non-PII public ranking entry for Flipbar athletes.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the athlete.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public athlete nickname.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "outfit": {
+          "type": "string",
+          "description": "Equipped outfit ID.",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "currentLevel": {
+          "type": "integer",
+          "description": "Current campaign level."
+        },
+        "careerPoints": {
+          "type": "integer",
+          "description": "Sum of best scores across cleared stages."
+        },
+        "careerFlips": {
+          "type": "integer",
+          "description": "Total career flips."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "outfit",
+        "currentLevel",
+        "careerPoints",
+        "careerFlips",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSave" },
+      "description": "Private cloud save state per authenticated user UID."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII athlete ranking entries."
+    }
+  }
+}

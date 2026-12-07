@@ -1,0 +1,6 @@
+{
+  "name": "Remix NoomiClone Mobile",
+  "description": "Фізичний симулятор гімнастики, турніків та паркуру для телефону з ragdoll-фізикою, режимом перекладин, акробатики та повторами.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

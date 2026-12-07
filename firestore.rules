@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserSave(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'currentLevel',
+          'coins',
+          'doubleCoinCharges',
+          'careerFlips',
+          'careerBars',
+          'casesOpened',
+          'questsCompleted',
+          'unlockedSkins',
+          'unlockedPasses',
+          'equippedPasses',
+          'style',
+          'quests',
+          'bestScores',
+          'bestStars',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'currentLevel',
+          'coins',
+          'doubleCoinCharges',
+          'careerFlips',
+          'careerBars',
+          'casesOpened',
+          'questsCompleted',
+          'unlockedSkins',
+          'unlockedPasses',
+          'equippedPasses',
+          'style',
+          'quests',
+          'bestScores',
+          'bestStars',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 100000
+        && data.coins is int && data.coins >= 0 && data.coins <= 100000000
+        && data.doubleCoinCharges is int && data.doubleCoinCharges >= 0 && data.doubleCoinCharges <= 10000
+        && data.careerFlips is int && data.careerFlips >= 0 && data.careerFlips <= 100000000
+        && data.careerBars is int && data.careerBars >= 0 && data.careerBars <= 100000000
+        && data.casesOpened is int && data.casesOpened >= 0 && data.casesOpened <= 1000000
+        && data.questsCompleted is int && data.questsCompleted >= 0 && data.questsCompleted <= 1000000
+        && data.unlockedSkins is list && data.unlockedSkins.size() >= 1 && data.unlockedSkins.size() <= 40
+        && data.unlockedSkins[0] is string
+        && data.unlockedPasses is list && data.unlockedPasses.size() <= 20
+        && (data.unlockedPasses.size() == 0 || data.unlockedPasses[0] is string)
+        && data.equippedPasses is list && data.equippedPasses.size() <= 20
+        && (data.equippedPasses.size() == 0 || data.equippedPasses[0] is string)
+        && data.style is map && data.style.size() <= 20
+        && data.quests is list && data.quests.size() <= 6
+        && data.bestScores is map && data.bestScores.size() <= 500
+        && data.bestStars is map && data.bestStars.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'outfit',
+          'currentLevel',
+          'careerPoints',
+          'careerFlips',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'outfit',
+          'currentLevel',
+          'careerPoints',
+          'careerFlips',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.outfit is string
+        && data.outfit.size() >= 1 && data.outfit.size() <= 32
+        && data.outfit.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 100000
+        && data.careerPoints is int && data.careerPoints >= 0 && data.careerPoints <= 1000000000
+        && data.careerFlips is int && data.careerFlips >= 0 && data.careerFlips <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSave(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserSave(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'currentLevel',
+            'coins',
+            'doubleCoinCharges',
+            'careerFlips',
+            'careerBars',
+            'casesOpened',
+            'questsCompleted',
+            'unlockedSkins',
+            'unlockedPasses',
+            'equippedPasses',
+            'style',
+            'quests',
+            'bestScores',
+            'bestStars',
+            'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || (isSignedIn() && resource != null && existing().careerPoints >= 0));
+      allow list: if isSignedIn() && existing().careerPoints >= 0;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'outfit',
+            'currentLevel',
+            'careerPoints',
+            'careerFlips',
+            'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+  }
+}
